@@ -7,7 +7,8 @@ import axios from 'axios';
 const { Header, Content, Sider } = Layout;
 const { TextArea } = Input;
 
-const API_URL = "http://127.0.0.1:8000";
+// 🔥 已替换为你提供的 Render 线上地址
+const API_URL = "https://datawiz-backend-xv8q.onrender.com";
 
 export default function DataWiz() {
   const [data, setData] = useState<any[]>([]);
@@ -25,19 +26,21 @@ export default function DataWiz() {
   const handleUpload = async (info: any) => {
     const formData = new FormData();
     formData.append('file', info.file);
+
     try {
       setLoading(true);
       const res = await axios.post(`${API_URL}/upload`, formData);
+      
       if (res.data.status === 'ok') {
         setFilename(res.data.file_id);
         setColumns(res.data.columns);
-        setData(res.data.data); // 这里的数据已经带 key 了
-        message.success("✅ 加载成功");
+        setData(res.data.data);
+        message.success("✅ 数据加载成功！");
       } else {
-        message.error(`失败: ${res.data.msg}`);
+        message.error(`上传失败: ${res.data.msg}`);
       }
     } catch (error) {
-      message.error("连接失败");
+      message.error("连接后端失败，请等待 Render 唤醒（首次访问可能慢）");
     } finally {
       setLoading(false);
     }
@@ -54,6 +57,7 @@ export default function DataWiz() {
 
     try {
       const res = await axios.post(`${API_URL}/chat`, { query: text, file_id: filename });
+      
       setChatHistory([...newHistory, { 
         role: 'ai', 
         content: res.data.text,
@@ -62,10 +66,19 @@ export default function DataWiz() {
         ext: res.data.ext
       }]);
     } catch (error) {
-      message.error("AI 响应失败");
+      message.error("AI 响应超时，请重试");
     } finally {
       setLoading(false);
     }
+  };
+
+  const quickAction = (action: string) => {
+    let prompt = "";
+    if (action === 'bar') prompt = "画一个条形图，X轴为文本列，Y轴为数值列";
+    if (action === 'line') prompt = "画一个折线图，展示趋势";
+    if (action === 'clean') prompt = "删除重复行并填充空值";
+    if (action === 'calc') prompt = "对数值列进行描述性统计";
+    handleSend(prompt);
   };
 
   return (
@@ -78,24 +91,19 @@ export default function DataWiz() {
       <Layout>
         <Sider width={220} theme="light" style={{ borderRight: '1px solid #f0f0f0', padding: '15px' }}>
           <div style={{ marginBottom: '15px', fontWeight: 'bold', color: '#555' }}>🛠️ 常用工具</div>
-          <Button block icon={<BarChartOutlined />} style={{ marginBottom: 10, textAlign: 'left', height: 40 }} onClick={() => handleSend("画一个条形图，X轴文本列，Y轴数值列")}>条形图 (对比)</Button>
-          <Button block icon={<BarChartOutlined />} style={{ marginBottom: 10, textAlign: 'left', height: 40 }} onClick={() => handleSend("画一个折线图，展示趋势")}>折线图 (趋势)</Button>
-          <Button block icon={<SaveOutlined />} style={{ marginBottom: 10, textAlign: 'left', height: 40 }} onClick={() => handleSend("删除重复行并填充空值")}>数据清洗</Button>
-          <Button block icon={<CalculatorOutlined />} style={{ marginBottom: 10, textAlign: 'left', height: 40 }} onClick={() => handleSend("对数值列进行描述性统计")}>统计分析</Button>
+          <Button block icon={<BarChartOutlined />} style={{ marginBottom: 10, textAlign: 'left', height: 40 }} onClick={() => quickAction('bar')}>条形图 (对比)</Button>
+          <Button block icon={<BarChartOutlined />} style={{ marginBottom: 10, textAlign: 'left', height: 40 }} onClick={() => quickAction('line')}>折线图 (趋势)</Button>
+          <Button block icon={<SaveOutlined />} style={{ marginBottom: 10, textAlign: 'left', height: 40 }} onClick={() => quickAction('clean')}>数据清洗</Button>
+          <Button block icon={<CalculatorOutlined />} style={{ marginBottom: 10, textAlign: 'left', height: 40 }} onClick={() => quickAction('calc')}>统计分析</Button>
         </Sider>
 
         <Content style={{ padding: '20px', overflow: 'hidden', background: '#f5f7fa', display: 'flex', flexDirection: 'column' }}>
-          <Card style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }} styles={{ body: { flex: 1, overflow: 'auto', padding: 0 } }}>
+          <Card 
+            style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }} 
+            styles={{ body: { flex: 1, overflow: 'auto', padding: 0 } }} 
+          >
             {data.length > 0 ? (
-              <Table 
-                dataSource={data} 
-                columns={columns} 
-                rowKey="key"  // 🔥 双重保险：告诉 Antd 用哪个字段当 key
-                pagination={{ pageSize: 50 }} 
-                size="middle" 
-                scroll={{ y: 'calc(100vh - 200px)' }} 
-                bordered sticky 
-              />
+              <Table dataSource={data} columns={columns} pagination={{ pageSize: 50 }} size="middle" scroll={{ y: 'calc(100vh - 200px)' }} bordered sticky rowKey="key" />
             ) : (
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', flexDirection: 'column' }}>
                 <Empty description="暂无数据" />
