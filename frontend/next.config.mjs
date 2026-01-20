@@ -1,10 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // 忽略 ESLint 检查
+  // 1. 忽略 ESLint 报错，强制打包
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // 忽略 TypeScript 类型检查
+  // 2. 忽略 TypeScript 类型报错，强制打包
   typescript: {
     ignoreBuildErrors: true,
   },
